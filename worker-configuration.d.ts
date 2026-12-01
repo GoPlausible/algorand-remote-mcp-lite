@@ -7,12 +7,12 @@ declare namespace Cloudflare {
 		durableNamespaces: "AlgorandRemoteMCPLite" | "PendingLogins";
 	}
 	interface Env {
-		OAUTH_KV: KVNamespace;
-		VAULT_ENTITIES: KVNamespace;
 		ARC90_KV: KVNamespace;
 		VERIFIED_ASSETS: KVNamespace;
 		A2A_AP2_STORE: KVNamespace;
 		PLAUSIBLE_AI: R2Bucket;
+		OAUTH_DB: D1Database;
+		ACCOUNTS_DB: D1Database;
 		REGISTER_RATE_LIMITER: RateLimit;
 		ASSETS: Fetcher;
 		ALGORAND_NETWORK: "mainnet";
