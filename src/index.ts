@@ -5,10 +5,7 @@ import { type Env, type State, type Props } from './types';
 import { ResponseProcessor } from './utils';
 import OAuthProvider from "./oauth-provider";
 import { DefaultHandler } from "./default-handler";
-import {
-  checkSubjectBinding,
-  ensureUserAccount,
-} from './utils/vaultManager';
+import { ensureUserAccount } from './utils/vaultManager';
 // import * as algosdk from 'algosdk';
 import {
 	registerAccountTools,
@@ -64,7 +61,7 @@ export class AlgorandRemoteMCPLite extends McpAgent<Env & Cloudflare.Env, State,
 		console.log("Props:", { provider: this.props?.provider, hasName: !!this.props?.name });
 		// Set provider in state if available in props
 	
-		console.log("Props User ID:", this.props?.id ? `${String(this.props.id).slice(0, 6)}…` : undefined);
+		console.log("Props has user ID:", !!this.props?.id);
 		console.log("Props clientId:", this.props?.clientId);
 		// Set default page size or use from state if available
 		const itemsPerPage = this.state?.items_per_page || 10;
@@ -75,13 +72,10 @@ export class AlgorandRemoteMCPLite extends McpAgent<Env & Cloudflare.Env, State,
 			if (!props?.email || !props?.provider) {
 				throw new Error('Email and provider must be provided in props');
 			}
-			// Every tool uses the account named by these props, and none is registered until this check
-			// passes: the account must belong to this provider user (a recycled email or X handle must
-			// not inherit someone else's wallet)
-			const subjectProblem = await checkSubjectBinding(this.env, props.provider, props.email, props.id);
-			if (subjectProblem) {
-				throw new Error(subjectProblem);
-			}
+			// Every tool uses the account named by these props, and none is registered until this passes:
+			// ensureUserAccount refuses an account that belongs to another provider user (a recycled email
+			// or X handle must not inherit someone else's wallet), and a session without the provider's
+			// user ID
 			const accType = await ensureUserAccount(this.env, props.email, props.provider, props.id);
 			console.log(`User has a ${accType}-based account on the ${props.provider} provider`);
 		} catch (error: any) {
