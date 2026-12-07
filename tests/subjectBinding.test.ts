@@ -13,8 +13,9 @@ import { type FakeD1, makeAccountsD1 } from "./oauthTestKit";
  * M2 in .claude/notes/doauth-protocol-fixes.md: each Vault account is bound to the provider's
  * permanent user ID, so a recycled email or X handle can't inherit a wallet. Since the D1 cutover
  * the account store is the D1 database `doauth-accounts` (binding ACCOUNTS_DB), which this server
- * only reads: vault-worker binds subjects (POST <provider>/v1/identity/subject), creates accounts
- * with their subject, and deletes them (the owner's decision, 2026-12-01). The same accounts, the
+ * only reads: vault-worker binds subjects (POST <provider>/v1/identity/subject) and creates accounts
+ * with their subject (the owner's decision, 2026-12-01); since 2026-12-07 no route deletes them (the
+ * wallet reset was removed, the owner's decision of 2026-12-05). The same accounts, the
  * same keys and the same rules as doauth's client-worker and algorand-remote-mcp
  * (src/utils/vaultManager.ts is algorand-remote-mcp's, synced here). Also the wallet tools that read
  * the store.
@@ -131,28 +132,6 @@ function vaultWorker(accounts: FakeD1) {
 					? Response.json({ bound: true })
 					: new Response("This account belongs to a different user", { status: 409 });
 			}
-			if (method === "DELETE" && op === "v1/identity/entity/id") {
-				const account = resolve(db, provider, body.email);
-				if (account.state === "none") return new Response("none", { status: 404 });
-				if (account.state === "provisioning") return busy(2);
-				if (account.entityId !== body.id || account.uuid !== body.role) {
-					return new Response("mismatch", { status: 409 });
-				}
-				db.prepare("DELETE FROM vault_accounts WHERE provider = ? AND name = ?").run(
-					provider,
-					body.email,
-				);
-				db.prepare("DELETE FROM vault_entities WHERE provider = ? AND entity_id = ?").run(
-					provider,
-					body.id,
-				);
-				db.prepare("DELETE FROM vault_subjects WHERE provider = ? AND entity_id = ?").run(
-					provider,
-					body.id,
-				);
-				return Response.json({ data: { id: body.id } });
-			}
-
 			// The per-account Transit routes: the account must be ready
 			const name =
 				op === "transit/keypair"
@@ -173,10 +152,6 @@ function vaultWorker(accounts: FakeD1) {
 				return publicKey
 					? Response.json({ public_key: publicKey })
 					: new Response("Not found in Vault", { status: 404 });
-			}
-			if (method === "DELETE" && op.startsWith("transit/keys/")) {
-				keys.delete(uuid);
-				return Response.json({ role: uuid, success: true });
 			}
 			return new Response("Not found", { status: 404 });
 		},
@@ -475,53 +450,19 @@ const props = {
 };
 
 describe("wallet_reset_account", () => {
-	it("replaces the account through vault-worker, bound to the same user, writing nothing itself", async () => {
-		const { env, db, worker, accounts } = vaultEnv();
-		plantAccount(db, { subject: SUBJECT });
-		worker.keys.set("role-ent-old", Buffer.alloc(32, 9).toString("base64"));
-
-		const tools = await walletTools(env, props);
-		const result = await tools.get("wallet_reset_account")?.({});
-		expect(JSON.stringify(result)).not.toContain("Failed to reset");
-		expect(result.structuredContent.resetResult.address).toMatch(/^[A-Z2-7]{58}$/);
-
-		const deleted = worker.requests.find((r) => r.path === "google/v1/identity/entity/id");
-		expect(deleted?.body).toEqual({
-			id: "ent-old",
-			role: "role-ent-old",
-			email: EMAIL,
-			provider: "google",
-		});
-		const created = worker.requests.find((r) => r.path === "google/v1/identity/entity");
-		expect(created?.body).toEqual({ name: EMAIL, provider: "google", subject: SUBJECT });
-		expect(subjectOf(db, "ent-old")).toBeUndefined();
-		expect(subjectOf(db, "ent-1")).toBe(SUBJECT);
-		expect(worker.keys.has("role-ent-old")).toBe(false);
-		expect(worker.keys.has("role-ent-1")).toBe(true);
-		expectReadOnly(accounts);
-	});
-
-	it("refuses when the store has no complete account", async () => {
-		const { env, db, worker } = vaultEnv();
-		db.prepare(
-			"INSERT INTO vault_accounts (provider, name, entity_id, created_at) VALUES ('google', ?, 'ent-half', 1)",
-		).run(EMAIL);
-		const tools = await walletTools(env, props);
-		const text = JSON.stringify(await tools.get("wallet_reset_account")?.({}));
-		expect(text).toContain("not found in the account store");
-		expect(worker.requests.some((r) => r.method === "DELETE")).toBe(false);
-	});
-
-	it("does not take over an account another provider user created after the delete", async () => {
-		const { env, db, worker } = vaultEnv();
-		plantAccount(db, { subject: SUBJECT });
-		worker.keys.set("role-ent-old", Buffer.alloc(32, 9).toString("base64"));
-		worker.hooks.beforeCreate = () =>
-			plantAccount(db, { entityId: "ent-theirs", subject: OTHER });
-		const tools = await walletTools(env, props);
-		const text = JSON.stringify(await tools.get("wallet_reset_account")?.({}));
-		expect(text).toContain("different google user");
-		expect(worker.keys.has("role-ent-theirs")).toBe(false);
+	it("is not registered, nor its widget: the wallet reset was removed (2026-12-07, the owner's decision of 2026-12-05)", async () => {
+		const { env } = vaultEnv();
+		const tools: string[] = [];
+		const resources: string[] = [];
+		const server = {
+			registerTool: (name: string) => tools.push(name),
+			registerResource: (_name: string, uri: string) => resources.push(uri),
+		};
+		await registerWalletTools(server as any, env, props as any);
+		expect(tools).not.toContain("wallet_reset_account");
+		expect(tools).toContain("wallet_get_role");
+		expect(resources).not.toContain("ui://wallet/wallet-reset-card.html");
+		expect(resources).toContain("ui://wallet/wallet-role-card.html");
 	});
 });
 

@@ -2,7 +2,7 @@
 name: algorand-remote-mcp-lite
 description: >
   Comprehensive guide for interacting with Algorand blockchain via Algorand Remote MCP Lite (Wallet Edition) —
-  a managed MCP server with 59 tools for wallet operations, ALGO/ASA transactions, atomic groups, account queries,
+  a managed MCP server with 58 tools for wallet operations, ALGO/ASA transactions, atomic groups, account queries,
   NFD lookups, Haystack Router DEX-aggregated swaps, Alpha Arcade prediction markets, Pera asset verification,
   ARC-90 payment URIs and QR codes, transaction receipts, AP2 payment mandates, and rich structured-data UI widgets.
   Use this skill whenever working with Algorand Remote MCP Lite tools, building agents that interact with Algorand
@@ -34,11 +34,10 @@ Algorand Remote MCP Lite returns rich UI widgets for supported clients.
 2. **Transaction Verification**: Always verify parameters before submission. Mainnet transactions are irreversible.
 3. **Double-Check Recipients**: Confirm addresses with user before sending.
 4. **Simulation**: Simulate critical transactions before submitting when possible.
-5. **Wallet Reset**: `wallet_reset_account` is destructive — all funds and assets will be permanently lost. Always transfer funds first and warn the user.
-6. **Signing**: Server-side signing via HashiCorp Vault — never request private keys or mnemonics unless the user explicitly asks.
-7. **Wallet Role UUID**: Retrieved only via `wallet_get_role` — this is sensitive information. Always warn users to protect it and never share it.
-8. **Asset Verification**: Check `pera_verified_asset_query` before interacting with unknown assets. Warn about suspicious/unverified tiers.
-9. **Spending Limits**: If a transaction is rejected due to wallet limits, inform the user rather than bypassing.
+5. **Signing**: Server-side signing via HashiCorp Vault — never request private keys or mnemonics unless the user explicitly asks.
+6. **Wallet Role UUID**: Retrieved only via `wallet_get_role` — this is sensitive information. Always warn users to protect it and never share it.
+7. **Asset Verification**: Check `pera_verified_asset_query` before interacting with unknown assets. Warn about suspicious/unverified tiers.
+8. **Spending Limits**: If a transaction is rejected due to wallet limits, inform the user rather than bypassing.
 
 ---
 
@@ -61,16 +60,15 @@ All API tools accept optional `itemsPerPage` (default 10) and `pageToken` parame
 
 ---
 
-## Complete Tool Reference (59 tools)
+## Complete Tool Reference (58 tools)
 
-### 1. Wallet Management (4 tools)
+### 1. Wallet Management (3 tools)
 
 | Tool | Purpose |
 |------|---------|
 | `wallet_get_info` | Get wallet account info (address, publicKey, balance, assets) — always call first |
 | `wallet_get_assets` | Get all asset holdings for the wallet |
 | `wallet_get_role` | Get wallet user role UUID (sensitive!) |
-| `wallet_reset_account` | Reset/recreate wallet account (DESTRUCTIVE — warn user!) |
 
 ### 2. Account (1 tool)
 

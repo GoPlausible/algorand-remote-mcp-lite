@@ -11,14 +11,8 @@ import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
 import type { Env, Props /* , VaultResponse */ } from '../types';
 import { type AssetsBinding, registerWidget } from '../ui/widgetManager';
 import {
-  createKeypair,
-  getPublicKey,
   getUserAddress,
   /* ensureUserAccount, */
-  deleteKeypair,
-  deleteEntity,
-  createNewEntity,
-  checkSubjectBinding,
   readAccount
 } from '../utils/vaultManager';
 // import { log } from 'console';
@@ -71,15 +65,6 @@ export async function registerWalletTools(server: McpServer, env: Env, props: Pr
     description: 'Interactive wallet card UI widget',
   });
 
-  // Register wallet reset card widget resource
-  const walletResetCardResourceUri = 'ui://wallet/wallet-reset-card.html';
-  registerWidget(server, assets, {
-    name: 'wallet-reset-card-widget',
-    htmlPath: '/widgets/wallet-reset-card.html',
-    resourceUri: walletResetCardResourceUri,
-    description: 'Wallet account reset confirmation card with new address and copy button',
-  });
-
   // Register wallet role card widget resource
   const walletRoleCardResourceUri = 'ui://wallet/wallet-role-card.html';
   registerWidget(server, assets, {
@@ -106,101 +91,6 @@ export async function registerWalletTools(server: McpServer, env: Env, props: Pr
   //   throw new Error(`Failed to ensure user account: ${error.message || 'Unknown error'}`);
   // }
 
-  //Reset wallet account
-  registerAppTool(
-    server,
-    'wallet_reset_account',
-    {
-      description: 'Reset the wallet account for the configured user. CAUTION: This will delete existing keys and create new ones. Warn user before proceeding.',
-      _meta: {
-        ui: { resourceUri: walletResetCardResourceUri },
-      },
-    },
-    async () => {
-      try {
-        const publicKeyResult = await getPublicKey(env, props.email, props.provider);
-        // The account store is read only here: vault-worker's entity delete and create below change its rows
-        const account = await readAccount(env, props.provider, props.email);
-        const entityId = account?.entityId ?? null;
-        const roleId = account?.uuid ?? null;
-        console.log('Wallet reset: current entity', { provider: props.provider, entityId, hasRoleId: !!roleId });
-        if (!roleId || !entityId) {
-          console.log('Wallet reset: no role or entity ID in the account store', { provider: props.provider, entityId, hasRoleId: !!roleId });
-          throw new Error('Role or entity ID not found in the account store');
-        }
-
-        if (publicKeyResult.success && !publicKeyResult.error) {
-          // For vault-based accounts, create a new keypair in the vault
-          console.log('Creating new vault-based keypair for user:', { provider: props.provider, entityId });
-
-          // Delete the existing keypair, then the entity and its role; vault-worker's entity delete
-          // also removes the account's rows (name, UUID, subject binding)
-          await deleteKeypair(env, props.email, props.provider);
-
-          await deleteEntity(env, props.email, entityId, roleId, props.provider);
-          console.log('Deleted entity and role:', { provider: props.provider, entityId });
-
-          // The new account belongs to the same provider user: vault-worker binds it
-          const subject = props.id ? String(props.id) : undefined;
-          const entityResult = await createNewEntity(env, props.email, props.provider, subject);
-          console.log('New entity created:', { provider: props.provider, success: entityResult.success, exists: !!entityResult.exists, entityId: entityResult.entityId });
-          if (entityResult.busy) {
-            throw new Error(entityResult.error || 'The wallet is being created; try again');
-          }
-          if (entityResult.exists) {
-            // Created by another request since the delete: it must still be this user's
-            const subjectProblem = await checkSubjectBinding(env, props.provider, props.email, subject);
-            if (subjectProblem) {
-              throw new Error(subjectProblem);
-            }
-          } else if (!entityResult.success) {
-            throw new Error(entityResult.error || 'Failed to create the new account');
-          }
-          const keypairResult = await createKeypair(env, props.email, props.provider);
-
-          if (!keypairResult.success) {
-            throw new Error(keypairResult.error || 'Failed to create keypair in vault');
-          }
-          console.log(`New keypair created: ${keypairResult}`);
-          // Get the address from the public key
-          console.log('Getting public key:', { provider: props.provider });
-
-          const newPublicKeyResult = await getPublicKey(env, props.email, props.provider);
-
-          if (!newPublicKeyResult.success || !newPublicKeyResult.publicKey) {
-            throw new Error(newPublicKeyResult.error || 'Failed to get public key from vault');
-          }
-          console.log('Public key retrieved:', { provider: props.provider });
-
-          // Convert the public key to an Algorand address
-          const publicKeyBuffer = Buffer.from(newPublicKeyResult.publicKey, 'base64');
-          const address = algosdk.encodeAddress(publicKeyBuffer);
-          const newAccount = await readAccount(env, props.provider, props.email);
-          console.log('Wallet reset: new entity', { provider: props.provider, entityId: newAccount?.entityId ?? null, hasRoleId: !!newAccount?.uuid });
-          if (!newAccount) {
-            throw new Error('No entity ID found for the new account');
-          }
-          if (!newAccount.uuid) {
-            throw new Error('No Role ID found for the new account');
-          }
-          const resetResult = { address, user: props.email, provider: props.provider };
-          return {
-            content: [{ type: 'text' as const, text: JSON.stringify(resetResult, null, 2) }],
-            structuredContent: { resetResult },
-          };
-        }
-        throw new Error('No active agent wallet configured');
-      } catch (error: any) {
-        return {
-          content: [{
-            type: 'text',
-            text: `Failed to reset wallet account: ${error.message || 'Unknown error'}`
-          }]
-        };
-      }
-    }
-  );
-  
   // // Get wallet role UUID
   registerAppTool(
     server,

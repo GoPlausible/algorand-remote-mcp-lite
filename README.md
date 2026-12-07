@@ -39,13 +39,12 @@ Algorand Remote MCP Lite is a wallet-first Model Context Protocol server for Alg
 - Alpha Arcade prediction market trading (browse, order, cancel, claim).
 - Algorand chain weather/stats.
 
-## Available Tools (59)
+## Available Tools (58)
 
-### Wallet (4)
+### Wallet (3)
 - `wallet_get_info`: Get the account information for the configured wallet (address, publicKey, balance, assets)
 - `wallet_get_assets`: Get all asset holdings for the configured wallet
 - `wallet_get_role`: Get wallet user role UUID (sensitive — warn users to protect it)
-- `wallet_reset_account`: Reset/recreate wallet account with new keys (DESTRUCTIVE — transfer funds first!)
 
 ### Account (1)
 - `sdk_check_account_balance`: Check the ALGO balance of an Algorand account
@@ -133,18 +132,17 @@ Algorand Remote MCP Lite is a wallet-first Model Context Protocol server for Alg
 ### AP2 (1)
 - `generate_ap2_mandate`: Create an AP2 intent, cart, or payment mandate
 
-## Resources (45)
+## Resources (44)
 
 ### Data Resource (1)
 - Algorand MCP Skill (`algorand://remote-mcp-skill`): Comprehensive skill definition for using Algorand Remote MCP tools.
 
-### UI Widget Resources (44)
+### UI Widget Resources (43)
 
 Rich interactive widgets rendered inline by supported MCP clients (e.g., Claude Desktop). Each widget is an HTML micro-app served via `ui://` URIs.
 
-#### Wallet (4)
+#### Wallet (3)
 - `wallet-card-widget` (`ui://wallet/wallet-card.html`): Interactive wallet card
-- `wallet-reset-card-widget` (`ui://wallet/wallet-reset-card.html`): Wallet reset confirmation card with new address and copy button
 - `wallet-role-card-widget` (`ui://wallet/wallet-role-card.html`): Vault Role ID with masked display, reveal toggle, copy button, and security warnings
 - `asset-portfolio-widget` (`ui://wallet/asset-portfolio.html`): Interactive asset portfolio grid
 

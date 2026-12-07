@@ -76,7 +76,7 @@ Run `mcp_algorand-remo_algorand_mcp_skill` (or `mcp_algorand-remo_algorand_demo_
 1. Treat operations as real mainnet value operations.
 2. Call `mcp_algorand-remo_wallet_get_info` first.
 3. Never request private keys or mnemonics.
-4. Warn before any destructive action, especially `mcp_algorand-remo_wallet_reset_account`.
+4. Warn before any destructive action.
 5. Never execute write actions automatically when `dryRun=true`.
 6. For state-changing operations in live mode, verify balances, fees, and opt-in requirements first.
 7. If funds are insufficient, stop and explain shortfall before any retry.
@@ -118,7 +118,6 @@ Then proceed to Phase 1.
 - `mcp_algorand-remo_wallet_get_info`
 - `mcp_algorand-remo_wallet_get_assets`
 - `mcp_algorand-remo_wallet_get_role` (sensitive)
-- `mcp_algorand-remo_wallet_reset_account` (destructive)
 - `mcp_algorand-remo_api_nfd_get_nfds_for_address`
 
 ### Account and Asset Data
@@ -151,7 +150,6 @@ Use this matrix to ensure the orchestrator showcases the complete server capabil
 - `wallet_get_info`
 - `wallet_get_assets`
 - `wallet_get_role`
-- `wallet_reset_account`
 
 ### Account/Address Utils
 
