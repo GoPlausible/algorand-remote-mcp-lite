@@ -5,6 +5,33 @@ Algorand Remote MCP Lite is a wallet-first Model Context Protocol server for Alg
 
 <img width="1005" height="554" alt="1_heKuf7jrjc3-aAAbGVdgLw copy" src="https://github.com/user-attachments/assets/cbf58093-8450-4769-88e3-98b6130ee740" />
 
+## Connect
+
+The server has two addresses, one per MCP transport, behind the same sign-in and with the same tools:
+
+| Transport | URL |
+|---|---|
+| [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#streamable-http) (MCP 2025-11-25) | `https://algorandmcplite.goplausible.xyz/mcp` |
+| [HTTP+SSE](https://modelcontextprotocol.io/specification/2024-11-05/basic/transports#http-with-sse) (MCP 2024-11-05) | `https://algorandmcplite.goplausible.xyz/sse` |
+
+Use `/mcp` with clients that support Streamable HTTP, and `/sse` with older ones. A client that connects to remote servers itself takes the URL as it is; any other can go through `mcp-remote`:
+
+```json
+{
+  "mcpServers": {
+    "algorand-remote-mcp-lite": {
+      "command": "npx",
+      "args": [
+        "mcp-remote",
+        "https://algorandmcplite.goplausible.xyz/mcp"
+      ]
+    }
+  }
+}
+```
+
+The client signs in with [dOAuth](https://doauth.org) (OAuth 2.1 with PKCE) on the first connection. It finds the authorization server from the server's Protected Resource Metadata ([RFC 9728](https://www.rfc-editor.org/rfc/rfc9728)), at `https://algorandmcplite.goplausible.xyz/.well-known/oauth-protected-resource/mcp` (and `/sse`).
+
 ## Architecture
 
 - MCP server on Cloudflare Workers (Durable Object) that registers wallet, transaction, and API tools.

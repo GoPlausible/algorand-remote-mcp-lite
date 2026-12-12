@@ -430,6 +430,12 @@ export interface Env {
   REGISTER_RATE_LIMITER?: RateLimit;
 
   /**
+   * GET and POST /authorize: at most 60 sign-in steps per minute from one address (counted per
+   * location); read by the shared login layer (oauth-handler.ts)
+   */
+  AUTHORIZE_RATE_LIMITER?: RateLimit;
+
+  /**
    * Static assets binding for MCP Apps UI widgets
    */
   ASSETS?: { fetch: (request: Request | string) => Promise<Response> };
